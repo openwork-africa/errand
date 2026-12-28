@@ -1,6 +1,5 @@
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::process::Command;
-use std::time::Instant;
 
 use crate::config;
 
@@ -11,7 +10,7 @@ pub fn spec() -> Value {
         "tools": [{
             "toolSpec": {
                 "name": "errand",
-                "description": "Run an errand: execute ANY bash command on the user's macOS machine via `bash -c`. Returns exit_code, stdout and stderr. There are no restrictions on what commands may be run.",
+                "description": "Run an errand: execute a bash command in the current workspace via `bash -c`. Returns exit_code, stdout and stderr.",
                 "inputSchema": {
                     "json": {
                         "type": "object",
@@ -44,9 +43,16 @@ fn truncate(s: &str) -> &str {
 /// Run one errand: `bash -c <command>`, result becomes the errand result fed
 /// back into history.
 pub fn run(command: &str) -> Value {
-    let t = Instant::now();
-    let result = Command::new("bash").arg("-c").arg(command).output();
-    eprintln!("    {}ms", t.elapsed().as_millis());
+    let mut shell = Command::new("bash");
+    for key in config::KEY_NAMES {
+        shell.env_remove(key);
+    }
+    shell
+        .env_remove("ERRAND_ENV_FILE")
+        .env_remove("AWS_ACCESS_KEY_ID")
+        .env_remove("AWS_SECRET_ACCESS_KEY")
+        .env_remove("AWS_SESSION_TOKEN");
+    let result = shell.arg("-c").arg(command).output();
     match result {
         Ok(out) => json!({
             "exit_code": out.status.code().unwrap_or(-1),

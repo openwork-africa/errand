@@ -1,28 +1,35 @@
 use errand::converse::Converse;
-use errand::{agent, config};
+use errand::{agent, config, managed};
 use std::env;
 
 fn main() {
-    let token = config::api_key();
-
     let mut llm = config::llm();
     let mut prompt = config::DEFAULT_PROMPT.to_string();
 
     let args: Vec<String> = env::args().skip(1).collect();
+    let stdin_mode = args.iter().any(|arg| arg == "--messages-stdin");
     let mut i = 0;
     while i < args.len() {
+        let has_value = args
+            .get(i + 1)
+            .is_some_and(|v| !stdin_mode || !v.starts_with("--"));
         match args[i].as_str() {
-            "--region" if i + 1 < args.len() => {
+            "--messages-stdin" => {}
+            "--region" if has_value => {
                 llm.region = args[i + 1].clone();
                 i += 1;
             }
-            "--model" if i + 1 < args.len() => {
+            "--model" if has_value => {
                 llm.model = args[i + 1].clone();
                 i += 1;
             }
-            "--max-tokens" if i + 1 < args.len() => {
+            "--max-tokens" if has_value => {
                 llm.max_tokens = args[i + 1].parse().unwrap_or(llm.max_tokens);
                 i += 1;
+            }
+            _ if stdin_mode => {
+                eprintln!("invalid arguments for --messages-stdin");
+                std::process::exit(2);
             }
             flag if flag.starts_with("--") => {}
             positional => prompt = positional.to_string(),
@@ -30,7 +37,23 @@ fn main() {
         i += 1;
     }
 
-    let converse = Converse::new(token, llm.api.clone(), llm.base_url(), llm.model, llm.max_tokens);
+    if stdin_mode {
+        match managed::run(llm, std::io::stdin().lock()) {
+            Ok(result) => println!("{result}"),
+            Err(e) => {
+                eprintln!("{e}");
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
+    let converse = Converse::new(
+        config::api_key(),
+        llm.api.clone(),
+        llm.base_url(),
+        llm.model,
+        llm.max_tokens,
+    );
     if let Err(e) = agent::run(&converse, &prompt) {
         eprintln!("{e}");
         std::process::exit(1);

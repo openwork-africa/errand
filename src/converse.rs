@@ -1,4 +1,4 @@
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 use std::time::Instant;
 
 use crate::config::{self, SYSTEM_PROMPT};
@@ -21,10 +21,18 @@ pub struct Converse {
     base_url: String,
     model: String,
     infer: Value,
+    managed: bool,
+    allow_shell: bool,
 }
 
 impl Converse {
-    pub fn new(token: String, api: config::Api, base_url: String, model: String, max_tokens: u32) -> Self {
+    pub fn new(
+        token: String,
+        api: config::Api,
+        base_url: String,
+        model: String,
+        max_tokens: u32,
+    ) -> Self {
         let agent = ureq::Agent::config_builder()
             .http_status_as_error(false)
             .build()
@@ -36,7 +44,16 @@ impl Converse {
             base_url: base_url.trim_end_matches('/').to_string(),
             model,
             infer: json!({ "maxTokens": max_tokens }),
+            managed: false,
+            allow_shell: true,
         }
+    }
+
+    /// Caller-owned history and output. Shell access requires an explicit opt-in.
+    pub(crate) fn managed(mut self, allow_shell: bool) -> Self {
+        self.managed = true;
+        self.allow_shell = allow_shell;
+        self
     }
 
     /// Extra inferenceConfig fields — temperature, top_p, stopSequences…
@@ -71,18 +88,25 @@ impl Converse {
         };
         let max_turns = config::max_turns();
         for _ in 0..max_turns {
-            let body = json!({
-                "system": [{ "text": system }],
-                "messages": messages,
-                "toolConfig": errand::spec()
-            });
+            let mut body = json!({ "messages": messages });
+            if !self.managed || !system.is_empty() {
+                body["system"] = json!([{ "text": system }]);
+            }
+            if self.allow_shell {
+                body["toolConfig"] = errand::spec();
+            }
 
             let mut resp = self.send(body)?;
 
             if let Some(usage) = resp.get("usage") {
-                eprintln!("usage: {usage}");
+                if !self.managed {
+                    eprintln!("usage: {usage}");
+                }
                 for k in ["inputTokens", "outputTokens", "totalTokens"] {
-                    let n = turn.usage[k].as_u64().unwrap_or(0) + usage[k].as_u64().unwrap_or(0);
+                    let n = turn.usage[k]
+                        .as_u64()
+                        .unwrap_or(0)
+                        .saturating_add(usage[k].as_u64().unwrap_or(0));
                     turn.usage[k] = json!(n);
                 }
             }
@@ -91,16 +115,33 @@ impl Converse {
             if message.is_null() {
                 return Err(format!("unexpected response: {resp}"));
             }
+            let tool_turn = resp["stopReason"] == "tool_use";
+            if self.managed {
+                // Validate the whole batch before executing anything, even if
+                // the provider sent calls without the matching stop reason.
+                let mut calls = blocks(&message)
+                    .iter()
+                    .filter_map(|b| b.get("toolUse"))
+                    .peekable();
+                if tool_turn != calls.peek().is_some()
+                    || (tool_turn && !self.allow_shell)
+                    || calls.any(|c| c["name"] != "errand" || !c["input"]["command"].is_string())
+                {
+                    return Err("unexpected tool request".into());
+                }
+            }
             messages.as_array_mut().unwrap().push(message);
             let message = messages.as_array().unwrap().last().unwrap();
 
             // every assistant message may carry reasoning — collect it verbatim
-            for thought in thoughts_of(message) {
-                eprintln!("··· {thought}");
-                turn.thoughts.push(thought);
+            if !self.managed {
+                for thought in thoughts_of(message) {
+                    eprintln!("··· {thought}");
+                    turn.thoughts.push(thought);
+                }
             }
 
-            if resp["stopReason"].as_str() == Some("tool_use") {
+            if tool_turn {
                 // if errand: run each one, push the errand results into history
                 let results = self.errands(message, &mut turn.thoughts);
                 messages
@@ -121,15 +162,24 @@ impl Converse {
     fn errands(&self, message: &Value, thoughts: &mut Vec<String>) -> Vec<Value> {
         let mut results = Vec::new();
         for block in blocks(message) {
-            if let Some(text) = block["text"].as_str() {
+            if !self.managed
+                && let Some(text) = block["text"].as_str()
+            {
                 eprintln!("--- {text}");
             }
             if let Some(tu) = block.get("toolUse") {
                 let result = match tu["input"]["command"].as_str() {
                     Some(command) if !command.is_empty() => {
-                        eprintln!("$ {command}");
-                        thoughts.push(format!("$ {command}"));
-                        errand::run(command)
+                        if !self.managed {
+                            eprintln!("$ {command}");
+                            thoughts.push(format!("$ {command}"));
+                        }
+                        let t = Instant::now();
+                        let result = errand::run(command);
+                        if !self.managed {
+                            eprintln!("    {}ms", t.elapsed().as_millis());
+                        }
+                        result
                     }
                     _ => json!({ "error": "errand call missing input.command" }),
                 };
@@ -170,7 +220,9 @@ impl Converse {
             .send_json(&req)
             .map_err(|e| format!("request failed: {e}"))?;
         let status = res.status();
-        eprintln!("{}ms converse → {status}", t.elapsed().as_millis());
+        if !self.managed {
+            eprintln!("{}ms converse → {status}", t.elapsed().as_millis());
+        }
         let json: Value = res
             .body_mut()
             .read_json()
@@ -247,7 +299,10 @@ fn to_openai(body: &Value, model: &str, infer: &Value) -> Value {
         })
         .collect();
 
-    let mut req = json!({ "model": model, "messages": messages, "tools": tools });
+    let mut req = json!({ "model": model, "messages": messages });
+    if !tools.is_empty() {
+        req["tools"] = Value::Array(tools);
+    }
     for (k, v) in infer.as_object().into_iter().flatten() {
         let key = match k.as_str() {
             "maxTokens" => "max_tokens",
