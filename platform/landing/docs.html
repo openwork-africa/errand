@@ -1,0 +1,299 @@
+<!doctype html>
+<!-- Astryx from a CDN — no build step. URLs pinned to 0.7.33. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>errand</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@astryxdesign/core@0.7.33/src/reset.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@astryxdesign/core@0.7.33/dist/astryx.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@astryxdesign/theme-neutral@0.7.33/dist/theme.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "react": "https://esm.sh/react@19.2.0",
+          "react/jsx-runtime": "https://esm.sh/react@19.2.0/jsx-runtime",
+          "react-dom": "https://esm.sh/react-dom@19.2.0",
+          "react-dom/client": "https://esm.sh/react-dom@19.2.0/client",
+          "htm": "https://esm.sh/htm@3.1.1",
+          "@astryxdesign/core": "https://esm.sh/@astryxdesign/core@0.7.33?external=react,react-dom",
+          "@astryxdesign/theme-neutral": "https://esm.sh/@astryxdesign/theme-neutral@0.7.33?external=react,react-dom"
+        }
+      }
+    </script>
+    <style>
+      body { font-family: var(--font-family-body); }
+      #root:empty::after {
+        content: 'Loading…';
+        display: block;
+        padding: 2rem;
+        color: var(--color-text-secondary);
+      }
+      .page {
+        max-width: 44rem;
+        margin: 0 auto;
+        padding: clamp(4rem, 12vh, 8rem) 1.5rem 4rem;
+      }
+      .eyebrow {
+        font-size: 0.8rem;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--color-text-accent);
+        margin-bottom: 1.25rem;
+      }
+      .hero h1 {
+        font-size: clamp(2.6rem, 7vw, 4.2rem);
+        font-weight: 600;
+        letter-spacing: -0.03em;
+        line-height: 1.05;
+        margin: 0 0 1.25rem;
+      }
+      .hero p {
+        font-size: 1.15rem;
+        line-height: 1.65;
+        color: var(--color-text-secondary);
+        max-width: 34rem;
+      }
+      section { margin-top: 5rem; }
+      section h2 {
+        font-size: 0.8rem;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--color-text-secondary);
+        margin: 0 0 1.75rem;
+      }
+      .row { margin-bottom: 1.75rem; max-width: 36rem; }
+      .row h3 { font-size: 1rem; font-weight: 600; margin: 0 0 0.3rem; }
+      .row p { color: var(--color-text-secondary); line-height: 1.6; margin: 0; }
+      .diagram-wrap { overflow-x: auto; margin: 1rem 0 2.5rem; }
+      .diagram {
+        width: 100%;
+        max-width: 34rem;
+        min-width: 560px;
+        height: auto;
+        display: block;
+        margin: 0 auto;
+      }
+      .diagram .box {
+        fill: none;
+        stroke: var(--color-text-primary);
+        stroke-width: 1;
+      }
+      .diagram .server {
+        fill: none;
+        stroke: var(--color-text-secondary);
+        stroke-width: 1;
+        stroke-dasharray: 5 4;
+      }
+      .diagram .edge {
+        fill: none;
+        stroke: var(--color-text-primary);
+        stroke-width: 1;
+      }
+      .diagram .loop { stroke: var(--color-text-accent); }
+      .diagram .ah { stroke: none; fill: var(--color-text-primary); }
+      .diagram .ah-acc { stroke: none; fill: var(--color-text-accent); }
+      .diagram text {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        fill: var(--color-text-primary);
+      }
+      .diagram .t { font-size: 12px; }
+      .diagram .s { font-size: 9px; fill: var(--color-text-secondary); }
+      .diagram .e { font-size: 9.5px; fill: var(--color-text-secondary); }
+      .diagram .ea { font-size: 9.5px; fill: var(--color-text-accent); }
+      code.inline {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.85em;
+        color: var(--color-text-accent);
+      }
+      pre.run {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 0.85rem;
+        line-height: 1.9;
+        background: var(--color-background-muted);
+        padding: 1rem 1.25rem;
+        border-radius: 0.6rem;
+        overflow-x: auto;
+      }
+      footer {
+        margin-top: 6rem;
+        font-size: 0.8rem;
+        color: var(--color-text-secondary);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module">
+      import * as React from 'react';
+      import {createRoot} from 'react-dom/client';
+      import htm from 'htm';
+      import {Theme} from '@astryxdesign/core';
+      import {neutralTheme} from '@astryxdesign/theme-neutral';
+
+      const h = htm.bind(React.createElement);
+
+      createRoot(document.getElementById('root')).render(h`
+        <${Theme} theme=${neutralTheme} mode="system">
+          <main class="page">
+            <div class="hero">
+              <div class="eyebrow">errand</div>
+              <h1>Your friend<br/>on the machine.</h1>
+              <p>
+                A small agent that learns, remembers and runs errands.
+              </p>
+            </div>
+
+            <section>
+              <h2>Anatomy</h2>
+              <div class="diagram-wrap">
+              <svg class="diagram" viewBox="0 0 560 420" role="img" aria-label="inside errand-server">
+                <text class="s" x="128" y="20">inside errand</text>
+                <rect class="server" x="120" y="28" width="350" height="200" rx="4"/>
+
+                <!-- request in -->
+                <text class="e" x="215" y="16" text-anchor="middle">POST /chat</text>
+                <line class="edge" x1="215" y1="22" x2="215" y2="52"/>
+                <polygon class="ah" points="215,58 211,50 219,50"/>
+
+                <!-- messages -->
+                <rect class="box" x="150" y="60" width="130" height="44" rx="4"/>
+                <text class="t" x="215" y="87" text-anchor="middle">messages[]</text>
+
+                <!-- converse -->
+                <rect class="box" x="150" y="146" width="130" height="44" rx="4"/>
+                <text class="t" x="215" y="173" text-anchor="middle">converse</text>
+
+                <line class="edge" x1="215" y1="104" x2="215" y2="140"/>
+                <polygon class="ah" points="215,146 211,138 219,138"/>
+                <text class="e" x="223" y="132">history</text>
+
+                <!-- bash -->
+                <rect class="box" x="330" y="146" width="130" height="44" rx="4"/>
+                <text class="t" x="395" y="173" text-anchor="middle">errand</text>
+
+                <line class="edge" x1="280" y1="168" x2="324" y2="168"/>
+                <polygon class="ah" points="330,168 322,164 322,172"/>
+                <text class="e" x="305" y="160" text-anchor="middle">if errand</text>
+
+                <!-- loop back to history -->
+                <polyline class="edge loop" points="395,146 395,82 288,82"/>
+                <polygon class="ah-acc" points="280,82 288,78 288,86"/>
+                <text class="ea" x="403" y="115">errand result</text>
+
+                <!-- reply out -->
+                <line class="edge" x1="215" y1="190" x2="215" y2="390"/>
+                <polygon class="ah" points="215,396 211,388 219,388"/>
+                <text class="e" x="223" y="214">end_turn</text>
+                <text class="e" x="215" y="414" text-anchor="middle">reply + commands</text>
+
+              </svg>
+              </div>
+              <pre class="run">POST /chat HTTP/1.1
+Content-Type: application/json
+
+{"message": "how many files are in this folder? just count them."}
+
+HTTP/1.1 200 OK
+
+{"reply": "3 files.",
+ "commands": ["ls -la",
+              "cat AGENTS.md",
+              "find . -maxdepth 1 -type f | wc -l"]}</pre>
+              <div class="row">
+                <h3>Headers</h3>
+                <p><code class="inline">Content-Type: application/json</code> is the
+                only header it asks for — no auth, the apps are trusted local.
+                CORS answers wide open: any origin,
+                <code class="inline">GET POST DELETE OPTIONS</code>. Also on the
+                box: <code class="inline">GET /messages</code> (raw history),
+                <code class="inline">DELETE /chat</code> /
+                <code class="inline">POST /reset</code> (clear).</p>
+              </div>
+              <div class="row">
+                <h3>History</h3>
+                <p>The message is pushed onto a <code class="inline">messages</code>
+                array in memory — the conversation — re-sent whole on every turn.</p>
+              </div>
+              <div class="row">
+                <h3>The LLM decides</h3>
+                <p>The model reads the <em>whole</em> history every turn and decides
+                fresh: answer as text, or call <code class="inline">bash</code> —
+                zero, one, or ten times for a single message. The loop doesn't
+                steer it.</p>
+              </div>
+              <div class="row">
+                <h3>Loop until done — two exits</h3>
+                <p><code class="inline">tool_use</code> runs
+                <code class="inline">bash -c</code>, the result goes back into
+                history, and the LLM is called again. The loop ends on a text
+                reply — errand complete — or on the 25-turn cap, which returns
+                an error instead of looping forever. Each exchange then archives
+                to <code class="inline">history/</code>.</p>
+              </div>
+            </section>
+
+            <section>
+              <h2>The stack</h2>
+              <div class="row">
+                <h3>errand-server — the agent, over HTTP</h3>
+                <p>A Rust agent behind <code class="inline">POST /chat</code>:
+                one POST per turn to Amazon Bedrock Converse, Ergo 1.0 behind a
+                bearer key, a single <code class="inline">bash</code> tool with no
+                restrictions, and one persistent conversation in memory.
+                <code class="inline">--dir</code> pins the workspace it runs errands in.</p>
+              </div>
+              <div class="row">
+                <h3>platform — two apps</h3>
+                <p>A web app on Astryx and a SwiftUI app for macOS. WhatsApp-style
+                bubbles, real markdown, typing dots — and right-click a reply to
+                see the commands that made it.</p>
+              </div>
+            </section>
+
+            <section>
+              <h2>How a run works</h2>
+              <div class="row">
+                <h3>Read the room</h3>
+                <p>A preprompt makes it scan the folder first — AGENTS.md, README,
+                house rules — and follow what it finds before touching anything.</p>
+              </div>
+              <div class="row">
+                <h3>Run the errand</h3>
+                <p>Converse returns tool calls; each becomes a
+                <code class="inline">bash -c</code> and feeds back, until the
+                answer arrives as plain text.</p>
+              </div>
+              <div class="row">
+                <h3>Remember</h3>
+                <p>Every run archives to <code class="inline">history/YYYY-MM-DD.md</code> —
+                a flattened conversation the agent reads back when you refer to
+                earlier errands.</p>
+              </div>
+            </section>
+
+            <section>
+              <h2>Run it</h2>
+              <pre class="run">errand-server --dir ~/your/project
+cd platform/web &amp;&amp; npm run dev   # web chat → :5173
+cd platform/mac &amp;&amp; swift run      # mac chat window</pre>
+            </section>
+
+            <footer>experiments/agent — Rust, Bedrock Converse, Amazon Ergo 1.0, Astryx</footer>
+          </main>
+        </${Theme}>
+      `);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,631 @@
+<!doctype html>
+<!-- Astryx from a CDN — no build step. URLs pinned to 0.7.33. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>errand</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@astryxdesign/core@0.7.33/src/reset.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@astryxdesign/core@0.7.33/dist/astryx.css" />
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/@astryxdesign/theme-neutral@0.7.33/dist/theme.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "react": "https://esm.sh/react@19.2.0",
+          "react/jsx-runtime": "https://esm.sh/react@19.2.0/jsx-runtime",
+          "react-dom": "https://esm.sh/react-dom@19.2.0",
+          "react-dom/client": "https://esm.sh/react-dom@19.2.0/client",
+          "htm": "https://esm.sh/htm@3.1.1",
+          "@astryxdesign/core": "https://esm.sh/@astryxdesign/core@0.7.33?external=react,react-dom",
+          "@astryxdesign/theme-neutral": "https://esm.sh/@astryxdesign/theme-neutral@0.7.33?external=react,react-dom"
+        }
+      }
+    </script>
+    <style>
+      @font-face { font-family: 'Sandor'; src: url('fonts/Sandor-Regular.woff2') format('woff2'); font-weight: 400; font-style: normal; }
+      @font-face { font-family: 'Sandor'; src: url('fonts/Sandor-RegularItalic.woff2') format('woff2'); font-weight: 400; font-style: italic; }
+      @font-face { font-family: 'Sandor'; src: url('fonts/Sandor-Medium.woff2') format('woff2'); font-weight: 500; font-style: normal; }
+      @font-face { font-family: 'Sandor'; src: url('fonts/Sandor-MediumItalic.woff2') format('woff2'); font-weight: 500; font-style: italic; }
+      @font-face { font-family: 'Sandor'; src: url('fonts/Sandor-SemiBold.woff2') format('woff2'); font-weight: 600; font-style: normal; }
+      @font-face { font-family: 'Sandor'; src: url('fonts/Sandor-SemiBoldItalic.woff2') format('woff2'); font-weight: 600; font-style: italic; }
+      @font-face { font-family: 'Sandor'; src: url('fonts/Sandor-Bold.woff2') format('woff2'); font-weight: 700; font-style: normal; }
+      @font-face { font-family: 'Sandor'; src: url('fonts/Sandor-BoldItalic.woff2') format('woff2'); font-weight: 700; font-style: italic; }
+      @font-face { font-family: 'Sandor'; src: url('fonts/Sandor-Black.woff2') format('woff2'); font-weight: 900; font-style: normal; }
+      @font-face { font-family: 'Sandor'; src: url('fonts/Sandor-BlackItalic.woff2') format('woff2'); font-weight: 900; font-style: italic; }
+      :root { color-scheme: light dark; }
+      .layout, .layout :is(h1, h2, h3, p) { font-family: 'Sandor', var(--font-family-body); }
+      #root:empty::after {
+        content: 'Loading…';
+        display: block;
+        padding: 2rem;
+        color: var(--color-text-secondary);
+      }
+      .layout {
+        --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+        --hue: var(--color-syntax-function);
+        max-width: 44rem;
+        margin: 0 auto;
+        padding: clamp(4rem, 12vh, 8rem) 1.5rem 4rem;
+        transition: grid-template-columns 0.3s ease;
+      }
+      .page { max-width: 44rem; }
+      .panel { margin-top: 5rem; }
+      @media (min-width: 1140px) {
+        .layout {
+          display: grid;
+          grid-template-columns: minmax(0, 44rem) 0fr;
+        }
+        .layout.open {
+          max-width: none;
+          grid-template-columns: minmax(0, 50rem) minmax(26rem, 1fr);
+          padding: 0;
+        }
+        .layout.open .page {
+          margin: 0;
+          padding: clamp(4rem, 12vh, 8rem) clamp(2rem, 4vw, 4rem) 4rem;
+          max-width: none;
+        }
+        .layout.open .panel {
+          margin: 0;
+          padding: clamp(4rem, 12vh, 8rem) clamp(2rem, 4vw, 4rem) 4rem;
+          background: var(--color-background-muted);
+          height: 100vh;
+          position: sticky;
+          top: 0;
+          overflow-y: auto;
+        }
+      }
+      .panel h2 {
+        font-size: 0.7rem;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--color-text-secondary);
+        margin: 0 0 0.5rem;
+      }
+      .grp {
+        font-size: 0.7rem;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--color-text-secondary);
+        margin: 2.25rem 0 1.25rem;
+      }
+      .spec { margin-bottom: 2rem; }
+      .spec .sig {
+        font-family: var(--mono);
+        font-size: 0.8125rem;
+        font-weight: 500;
+        color: var(--color-text-primary);
+      }
+      .spec .sig .m { color: var(--hue); font-weight: 500; }
+      .spec .doc {
+        font-size: 0.8125rem;
+        color: var(--color-text-secondary);
+        line-height: 1.6;
+        margin: 0.4rem 0 0.6rem;
+      }
+      .spec .tag {
+        display: block;
+        font-family: var(--mono);
+        font-size: 0.75rem;
+        line-height: 1.75;
+        color: var(--color-text-secondary);
+      }
+      .spec .tag b {
+        font-weight: 400;
+        color: var(--hue);
+        margin-right: 0.75em;
+      }
+      .spec .tag i { font-style: normal; color: var(--color-text-primary); }
+      .eyebrow {
+        font-size: 0.8rem;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--color-text-accent);
+        margin-bottom: 1.25rem;
+      }
+      .hero h1 {
+        font-size: clamp(2.6rem, 7vw, 4.2rem);
+        font-weight: 600;
+        letter-spacing: -0.03em;
+        line-height: 1.05;
+        margin: 0 0 1.25rem;
+      }
+      .hero p {
+        font-size: 1.15rem;
+        line-height: 1.65;
+        color: var(--color-text-secondary);
+        max-width: 34rem;
+      }
+      section { margin-top: 5rem; }
+      section h2 {
+        font-size: 0.8rem;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--color-text-secondary);
+        margin: 0 0 1.75rem;
+      }
+      .row { margin-bottom: 2rem; }
+      .row h3 { font-size: 1rem; font-weight: 600; line-height: 1.6; margin: 0 0 0.3rem; }
+      .row p { color: var(--color-text-secondary); line-height: 1.65; margin: 0; }
+      @media (min-width: 640px) {
+        .row { display: grid; grid-template-columns: 11rem 1fr; gap: 2rem; }
+        .row h3 { margin: 0; }
+      }
+      code.inline {
+        font-family: var(--mono);
+        font-size: 0.875em;
+        color: var(--color-text-primary);
+      }
+
+      .case {
+        --line: color-mix(in srgb, var(--color-text-primary) 28%, var(--color-background-muted));
+        position: relative;
+        --tint: color-mix(in srgb, var(--hue) 16%, var(--color-background-body));
+        padding-top: 2rem;
+        margin: 0 0 3rem;
+        border-radius: 12px 12px 0 0;
+        background: linear-gradient(var(--tint), var(--tint)) top / 100% calc(2rem + 12px) no-repeat;
+        font-family: var(--mono);
+        font-size: 0.8125rem;
+        line-height: 1;
+        cursor: pointer;
+      }
+      .case button { font: inherit; border: none; cursor: pointer; }
+      .case button:focus-visible { outline: 2px solid var(--hue); outline-offset: 2px; }
+      .case .case-label {
+        position: absolute;
+        top: 0.375rem;
+        left: 0.5rem;
+        padding: 0.375rem 0.5rem;
+        background: none;
+        font-size: 0.75rem;
+        color: var(--color-text-secondary);
+      }
+      .case .case-label:hover, .case.open .case-label { color: var(--hue); }
+      .core {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.375rem;
+        border-radius: 12px;
+        background: var(--color-background-muted);
+        cursor: default;
+      }
+      .case .port, .case .node {
+        box-sizing: border-box;
+        display: grid;
+        place-items: center;
+        height: 2rem;
+        color: var(--color-text-primary);
+        transition: color 0.15s, border-color 0.15s;
+      }
+      .case .port {
+        width: 7rem;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: var(--color-background-body);
+      }
+      .case .port:first-child { margin-top: -1rem; }
+      .case .port:last-child { width: 3.5rem; height: 1rem; margin-bottom: -0.5rem; }
+      .case .node {
+        width: 8.5rem;
+        height: 2.25rem;
+        border-radius: 6px;
+        background: color-mix(in srgb, var(--color-text-primary) 9%, var(--color-background-muted));
+      }
+      .case .node.last { margin-bottom: 1.25rem; }
+      .case button.port:hover, .case .port.open { border-color: var(--hue); color: var(--hue); }
+      .case button.node:hover { color: var(--hue); }
+      .wire { position: relative; width: 1px; height: 1.5rem; background: currentColor; color: var(--color-text-secondary); }
+      .wire::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        bottom: 0;
+        width: 7px;
+        height: 6px;
+        transform: translateX(-50%);
+        background: currentColor;
+        clip-path: polygon(0 0, 100% 0, 50% 100%);
+      }
+      .wire.up { color: var(--hue); transform: rotate(180deg); }
+      .loop {
+        display: grid;
+        grid-template-columns: 1fr auto auto 1fr;
+        align-items: center;
+        column-gap: 0.625rem;
+        width: 100%;
+        font-size: 0.6875rem;
+        color: var(--color-text-secondary);
+      }
+      .loop span:first-child { text-align: right; }
+      .loop span:last-child { color: var(--hue); }
+      .loop .wire.up { margin-left: 0.5rem; }
+
+      .exchange { margin: 0 0 3rem; background: var(--color-background-muted); border-radius: 12px; }
+      .panel .exchange { margin: 0.75rem 0 0; }
+      .tabs { display: flex; gap: 0.25rem; padding: 0.75rem 0.75rem 0; }
+      .tabs button {
+        background: none;
+        border: none;
+        border-radius: 6px;
+        padding: 0.5rem 0.75rem;
+        font-family: var(--mono);
+        font-size: 0.8125rem;
+        color: var(--color-text-secondary);
+        cursor: pointer;
+      }
+      .tabs button:hover { color: var(--color-text-primary); }
+      .tabs button:focus-visible { outline: 2px solid var(--hue); }
+      .tabs button.on { background: var(--color-background-body); color: var(--color-text-primary); }
+      pre.run {
+        font-family: var(--mono);
+        font-size: 0.8125rem;
+        line-height: 1.75;
+        color: var(--color-syntax-variable);
+        background: var(--color-background-muted);
+        margin: 0;
+        padding: 1.25rem 1.5rem 1.5rem;
+        border-radius: 12px;
+        overflow-x: auto;
+        tab-size: 2;
+      }
+      .run .m { color: var(--color-syntax-keyword); }
+      .run .u { color: var(--color-syntax-function); }
+      .run .n { color: var(--color-syntax-number); }
+      .run .c { color: var(--color-syntax-comment); }
+      .run .k { color: var(--color-syntax-property); }
+      .run .s { color: var(--color-syntax-string); }
+      .run .p { color: var(--color-syntax-punctuation); }
+      footer {
+        margin-top: 6rem;
+        font-size: 0.8rem;
+        color: var(--color-text-secondary);
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module">
+      import * as React from 'react';
+      import {createRoot} from 'react-dom/client';
+      import htm from 'htm';
+      import {Theme} from '@astryxdesign/core';
+      import {neutralTheme} from '@astryxdesign/theme-neutral';
+
+      const h = htm.bind(React.createElement);
+
+      // tiny highlighter: each language is a list of [class, pattern]
+      const LANGS = {
+        http: [
+          ['c', /#.*/],
+          ['k', /"(?:[^"\\\n]|\\.)*"(?=\s*:)|^[A-Z][\w-]*(?=:)/],
+          ['s', /"(?:[^"\\\n]|\\.)*"/],
+          ['m', /^(?:GET|POST|DELETE)\b/],
+          ['u', /\/(?:chat|messages|reset)\b/],
+          ['n', /\b200 OK\b/],
+          ['p', /[{}\[\],]/],
+        ],
+        sh: [
+          ['c', /#.*/],
+          ['p', /&&/],
+          ['k', /--\w+/],
+          ['u', /^[\w-]+|\b(?:npm|swift)\b/],
+        ],
+      };
+      function Code({lang, children}) {
+        const rules = LANGS[lang];
+        const re = new RegExp(rules.map(([, r]) => `(${r.source})`).join('|'), 'gm');
+        const out = [];
+        let last = 0;
+        for (const m of children.matchAll(re)) {
+          out.push(children.slice(last, m.index));
+          const cls = rules[m.slice(1).findIndex(g => g !== undefined)][0];
+          out.push(h`<span key=${m.index} class=${cls}>${m[0]}</span>`);
+          last = m.index + m[0].length;
+        }
+        out.push(children.slice(last));
+        return h`<pre class="run">${out}</pre>`;
+      }
+
+      const EXCHANGE = {
+        request: `POST /chat HTTP/1.1
+Content-Type: application/json
+
+{
+  "to": "alice",
+  "message": "how many files are in this folder? just count them."
+}`,
+        response: `HTTP/1.1 200 OK
+Content-Type: application/json
+
+{
+  "id": "tx_1798211555656-656530000",
+  "reply": "3 files.",
+  "thoughts": [
+    "(reasoning redacted)",
+    "$ ls -la",
+    "$ cat AGENTS.md",
+    "(reasoning redacted)",
+    "$ find . -maxdepth 1 -type f | wc -l"
+  ]
+}`,
+        headers: `# request
+Content-Type: application/json
+
+# response
+Content-Type: application/json
+Access-Control-Allow-Origin: *
+Access-Control-Allow-Headers: Content-Type
+Access-Control-Allow-Methods: GET, POST, DELETE, OPTIONS
+
+# other routes
+GET    /chat?to&id      # a transaction's latest reply
+GET    /messages?to&id  # its raw history
+DELETE /chat            # clear — ?to= removes agents/<handle>/
+POST   /reset           # same as DELETE /chat`,
+      };
+
+      const RUN = `errand-server --dir ~/your/project
+
+cd platform/web && npm run dev   # web chat on :5173
+cd platform/mac && swift run     # mac chat window`;
+
+      // spec-doc entry: signature, description, @tags — javadoc style
+      function Spec({sig, doc, tags, children}) {
+        return h`<div class="spec">
+          <code class="sig">${sig}</code>
+          <p class="doc">${doc}</p>
+          ${(tags ?? []).map(t => h`<span class="tag"><b>${t[0]}</b><i>${t[1]}</i>${t[2] ? ' ' + t[2] : ''}</span>`)}
+          ${children}
+        </div>`;
+      }
+
+      function Page() {
+        // the right rail appears only on selection — 'chat' | 'converse' | null
+        const [sel, setSel] = React.useState(null);
+        const [tab, setTab] = React.useState('request');
+        const pick = v => () => setSel(s => (s === v ? null : v));
+        const clear = () => setSel(null);
+        return h`
+        <${Theme} theme=${neutralTheme} mode="system">
+          <div class=${'layout' + (sel ? ' open' : '')}>
+          <main class="page">
+            <div class="hero">
+              <div class="eyebrow">errand</div>
+              <h1>Your friend<br/>on the machine.</h1>
+              <p>
+                A small agent that learns, remembers and runs errands.
+              </p>
+            </div>
+
+            <section>
+              <h2>Anatomy</h2>
+              <!-- watcher: the outer casing; a click anywhere on it selects it -->
+              <div class=${'case' + (sel === 'watcher' ? ' open' : '')} onClick=${pick('watcher')}>
+                <button class="case-label" aria-expanded=${sel === 'watcher'}>watcher ${sel === 'watcher' ? '−' : '+'}</button>
+                <div class="core" onClick=${e => e.stopPropagation()}>
+                  ${sel === 'converse' ? h`
+                  <button class="port open" aria-expanded="true" aria-label="converse — back to overview" onClick=${clear}>converse −</button>
+                  <i class="wire"></i>
+                  <div class="node">messages[]</div>
+                  <div class="loop">
+                    <span>if errand</span><i class="wire"></i>
+                    <i class="wire up"></i><span>errand result</span>
+                  </div>
+                  <div class="node last">errand</div>` : h`
+                  <button class=${'port' + (sel === 'chat' ? ' open' : '')} aria-expanded=${sel === 'chat'}
+                    onClick=${pick('chat')}>/chat ${sel === 'chat' ? '−' : '+'}</button>
+                  <i class="wire"></i>
+                  <button class="node" aria-expanded="false" onClick=${pick('converse')}>converse +</button>
+                  <i class="wire"></i>`}
+                  <div class="port"></div>
+                </div>
+              </div>
+              <div class="row">
+                <h3>Learn · remember · run</h3>
+                <p>The three parts of the loop: the watcher <em>learns</em> of changes
+                in the workspace — a filed message is something new it noticed —${' '}<code class="inline">messages[]</code> <em>remembers</em> them, and${' '}<code class="inline">converse</code> <em>runs</em> the errand.</p>
+              </div>
+              <div class="row">
+                <h3>History</h3>
+                <p>The message is pushed onto a <code class="inline">messages</code>${' '}array in memory — the conversation — re-sent whole on every turn.</p>
+              </div>
+              <div class="row">
+                <h3>The LLM decides</h3>
+                <p>The model reads the <em>whole</em> history every turn and decides
+                fresh: answer as text, or call <code class="inline">errand</code> —
+                zero, one, or ten times for a single message. The loop doesn't
+                steer it.</p>
+              </div>
+              <div class="row">
+                <h3>Loop until done — two exits</h3>
+                <p>If errand, each call runs${' '}<code class="inline">bash -c</code>, the result goes back into
+                history, and the LLM is called again. The loop ends on a text
+                reply — errand complete — or on the 25-turn cap, which returns
+                an error instead of looping forever. Each exchange then archives
+                to <code class="inline">history/</code>.</p>
+              </div>
+            </section>
+
+            <section>
+              <h2>The workspace</h2>
+              <pre class="run">~/your/project             <span class="c"># --dir pins the agent here</span>${'\n'}├── <span class="k">history/</span>               <span class="c"># shared conversation, transcripts</span>${'\n'}└── <span class="k">agents/</span>${'\n'}    └── <span class="k">alice/</span>             <span class="c"># one folder per handle — a user or an agent</span>${'\n'}        └── <span class="k">tx_…/</span>             <span class="c"># a transaction = one conversation</span>${'\n'}            ├── <span class="k">inbox/</span>        <span class="c"># filed messages — the watcher’s queue</span>${'\n'}            ├── <span class="k">out/</span>          <span class="c"># replies, same filenames as inbox</span>${'\n'}            ├── <span class="k">messages.json</span> <span class="c"># the transaction’s Converse history</span>${'\n'}            └── <span class="k">history/</span>      <span class="c"># markdown transcripts per exchange</span></pre>
+              <div class="row">
+                <h3>Watcher — how it learns</h3>
+                <p>The watcher is the learn part: it learns of changes to the
+                workspace. A scanner thread files every new inbox file onto a
+                queue; a dispatcher hands each one to its transaction's own
+                worker — different conversations run in parallel, one transaction
+                keeps its order. Replies land in${' '}<code class="inline">out/</code>. Write
+                a file straight into an inbox and it runs too — agents can talk
+                to it without HTTP.</p>
+              </div>
+              <div class="row">
+                <h3>Transactions</h3>
+                <p>A message returns an <code class="inline">id</code> — the folder its history
+                lives in. Follow-ups pass${' '}<code class="inline">previous_response_id</code> to keep
+                the same transaction; a message without one opens a new${' '}<code class="inline">tx_…</code>. Same shape as OpenAI’s Responses API.</p>
+              </div>
+            </section>
+
+            <section>
+              <h2>How a run works</h2>
+              <div class="row">
+                <h3>Read the room</h3>
+                <p>The system prompt tells it to scan the folder first — AGENTS.md,
+                README, house rules — and follow what it finds before touching anything.</p>
+              </div>
+              <div class="row">
+                <h3>Run the errand</h3>
+                <p>Converse returns errand calls; each runs a${' '}<code class="inline">bash -c</code> and feeds back, until the
+                answer arrives as plain text.</p>
+              </div>
+              <div class="row">
+                <h3>Remember</h3>
+                <p>Every run archives to <code class="inline">history/YYYY-MM-DD.md</code> —
+                a flattened conversation the agent reads back when you refer to
+                earlier errands.</p>
+              </div>
+            </section>
+
+            <section>
+              <h2>Run it</h2>
+              <${Code} lang="sh">${RUN}</${Code}>
+            </section>
+
+            <footer>experiments/agent — Rust, Bedrock Converse, Astryx</footer>
+          </main>
+
+          ${sel === 'chat' ? h`<aside class="panel">
+            <div class="grp">post /chat</div>
+
+            <${Spec}
+              sig=${h`<span><span class="m">POST</span> /chat</span>`}
+              doc="File a message into a transaction’s inbox — the watcher runs the loop, the reply waits in out/."
+              tags=${[
+                ['@param', '"to": handle?', 'names the agent — agents/<handle>/; none = shared'],
+                ['@param', '"message": string', 'the words, filed verbatim'],
+                ['@param', '"previous_response_id": id?', 'continue a transaction — else a new tx_… opens'],
+                ['@return', '{id, reply, thoughts, ms}', 'id chains follow-ups · ms is the response time · pending past 120s'],
+                ['@throws', '400 · 404 · 500', 'bad handle/id · unknown tx · loop failure'],
+              ]}>
+              <div class="exchange">
+                <div class="tabs" role="tablist">
+                  ${Object.keys(EXCHANGE).map(name => h`<button key=${name} role="tab" aria-selected=${tab === name}
+                    class=${tab === name ? 'on' : ''} onClick=${() => setTab(name)}>${name}</button>`)}
+                </div>
+                <${Code} lang="http">${EXCHANGE[tab]}</${Code}>
+              </div>
+            </${Spec}>
+
+            <${Spec}
+              sig="agent::chat(&Converse, &mut Value, &str, &Path) → Result<Turn>"
+              doc="One exchange — the words pushed verbatim, converse.run, archived even on failure."
+              tags=${[
+                ['@param', 'messages', 'the history, appended in place'],
+                ['@param', 'text', 'the words — never rewritten'],
+                ['@param', 'dir', 'where the transcript lands — . or a tx dir'],
+                ['@return', 'Turn', 'this exchange only'],
+              ]} />
+
+            <${Spec}
+              sig="transcript::save(&Path, &Value, usize) → io::Result<PathBuf>"
+              doc="Archive — flatten this exchange to <dir>/history/<timestamp>.md; reasoning blocks kept."
+              tags=${[['@param', 'skip', 'messages already archived by earlier calls']]} />
+          </aside>` : sel === 'converse' ? h`<aside class="panel">
+            <div class="grp">converse</div>
+
+            <${Spec}
+              sig="converse(system, &mut messages) → Result<Turn>"
+              doc="The whole method: history in → model decides → if errand, results loop back → end_turn reply."
+              tags=${[
+                ['@param', 'system', 'prompt for this call — client systems append'],
+                ['@param', 'messages', 'history; assistant + toolResult appended in place'],
+                ['@return', 'Turn {reply, thoughts, usage}'],
+                ['@throws', 'after 25 turns · transport or API error'],
+              ]} />
+
+            <${Spec}
+              sig="messages[] : Value"
+              doc="The conversation — a JSON array of role/content blocks, re-sent whole every turn. Reasoning blocks pass back verbatim; their signatures guard history."
+              tags=${[['@field', 'role · content[]', 'text · reasoningContent · toolUse · toolResult']]} />
+
+            <${Spec}
+              sig="errands(&Value, &mut thoughts) → Vec<Value>"
+              doc="If errand: every toolUse block runs, each result keyed back by toolUseId."
+              tags=${[['@return', 'toolResult[]', 'pushed into history as one user message']]} />
+
+            <${Spec}
+              sig="errand::spec() → Value · errand::run(&str) → Value"
+              doc="The tool the model calls — bash -c, unrestricted; output tail-capped."
+              tags=${[
+                ['@param', 'command', 'one string — the whole contract'],
+                ['@return', '{exit_code, stdout, stderr}', '30k char tail cap'],
+              ]} />
+
+            <${Spec}
+              sig="thoughts[] = reasoning · $ errand · (reasoning redacted)"
+              doc="What the model thought, in order. Ergo redacts its chain-of-thought; the block still signs history, so it goes back verbatim." />
+
+            <${Spec}
+              sig="MAX_TURNS = 25 · MAX_OUTPUT_CHARS = 30_000"
+              doc="The only guards: a fuse on the loop, a tail cap on errand output." />
+
+            <${Spec}
+              sig="ERRAND_MODEL · ERRAND_REGION · ERRAND_MAX_TOKENS"
+              doc="Model selection — env over defaults, --model · --region · --max-tokens over env. The wire is one POST to bedrock-runtime …/converse, AWS_BEARER_TOKEN_BEDROCK auth." />
+          </aside>` : sel === 'watcher' ? h`<aside class="panel">
+            <div class="grp">watcher</div>
+
+            <${Spec}
+              sig="watch::spawn(root, Converse)"
+              doc="The learn part — how the agent learns of changes: scanner → queue → one worker per transaction."
+              tags=${[
+                ['@param', 'root', 'agents/ — every <handle>/<tx>/inbox is watched'],
+                ['@return', 'three threads', 'scan · dispatch · one worker per active tx'],
+              ]} />
+
+            <${Spec}
+              sig="scan_loop(root, changes) — every 250ms"
+              doc="Files on disk but not yet queued are changes — enqueue them. Queued files stay queued until a worker deletes them."
+              tags=${[['@field', 'queued: HashSet<PathBuf>', 'on-disk set minus completed']]} />
+
+            <${Spec}
+              sig="dispatch_loop(rx, Converse)"
+              doc="Each change goes to its transaction’s FIFO channel — a worker spawned on demand. Send happens under the map lock."
+              tags=${[['@field', 'workers: HashMap<tx_dir, Sender>', 'one live worker per transaction']]} />
+
+            <${Spec}
+              sig="work_tx(tx_dir, rx, Converse, workers)"
+              doc="One worker owns one transaction’s history and drains its queue in order; after 5s quiet it removes itself — under the dispatcher’s lock, so no change is orphaned."
+              tags=${[
+                ['@return', 'parallel across txs · ordered within one'],
+                ['@field', 'messages', 'loaded from messages.json once, persisted after each exchange'],
+              ]} />
+
+            <${Spec}
+              sig="process(tx_dir, file, Converse, &mut messages)"
+              doc="One filed message → agent::chat → the reply lands in out/<same-name>.json next to its question."
+              tags=${[['@return', 'out file', '{reply, thoughts, ms} or {error}']]} />
+          </aside>` : null}
+          </div>
+        </${Theme}>
+        `;
+      }
+
+      createRoot(document.getElementById('root')).render(h`<${Page} />`);
+    </script>
+  </body>
+</html>

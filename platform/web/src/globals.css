@@ -1,0 +1,170 @@
+@import '@astryxdesign/core/reset.css';
+@import '@astryxdesign/core/astryx.css';
+
+.chat {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-width: 44rem;
+  margin: 0 auto;
+}
+
+.chat__header {
+  padding: 0.9rem 1.25rem;
+  font-weight: 600;
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
+}
+
+.chat__scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.bubble {
+  max-width: 78%;
+  padding: 0.55rem 0.85rem;
+  border-radius: 1.1rem;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.bubble--user {
+  align-self: flex-end;
+  background: var(--color-accent, #2563eb);
+  color: var(--color-on-accent, #fff);
+  border-bottom-right-radius: 0.25rem;
+}
+
+.bubble--assistant {
+  align-self: flex-start;
+  background: var(--color-background-muted, #f1f1f4);
+  color: var(--color-text-primary, #1a1a1a);
+  border-bottom-left-radius: 0.25rem;
+}
+
+.bubble p {
+  margin: 0 0 0.6em;
+}
+
+.bubble p:last-child {
+  margin-bottom: 0;
+}
+
+.bubble pre {
+  margin: 0.5em 0;
+  padding: 0.55rem 0.75rem;
+  border-radius: 0.5rem;
+  background: rgb(0 0 0 / 8%);
+  overflow-x: auto;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.bubble code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.85em;
+}
+
+.bubble ul, .bubble ol {
+  margin: 0.3em 0 0.6em;
+  padding-left: 1.3em;
+}
+
+.bubble table {
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.bubble th, .bubble td {
+  padding: 0.25rem 0.6rem;
+}
+
+.bubble h1, .bubble h2, .bubble h3 {
+  margin: 0.6em 0 0.35em;
+  font-size: 1em;
+}
+
+.ctxmenu {
+  position: fixed;
+  z-index: 50;
+  min-width: 16rem;
+  max-width: 26rem;
+  padding: 0.6rem 0.8rem;
+  background: var(--color-background-popover, #fff);
+  color: var(--color-text-primary, #1a1a1a);
+  border: 1px solid var(--color-border, #d9d9de);
+  border-radius: 0.6rem;
+  box-shadow: 0 0.5rem 1.75rem rgb(0 0 0 / 14%);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.74rem;
+  line-height: 1.5;
+}
+
+.ctxmenu__title {
+  font-family: inherit;
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.55;
+  margin-bottom: 0.35rem;
+}
+
+.ctxmenu code {
+  display: block;
+  padding: 0.15rem 0;
+  word-break: break-all;
+}
+
+.chat__input {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.75rem 1.25rem 1rem;
+}
+
+.chat__field {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: var(--color-background-muted, #f1f1f4);
+  border-radius: 1.25rem;
+  padding: 0.6rem 1rem;
+  font: inherit;
+  color: var(--color-text-primary, inherit);
+}
+
+.chat__typing {
+  align-self: flex-start;
+  display: flex;
+  gap: 0.3rem;
+  padding: 0.6rem 0.9rem;
+  background: var(--color-background-muted, #f1f1f4);
+  border-radius: 1.1rem;
+  border-bottom-left-radius: 0.25rem;
+}
+
+.chat__typing span {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--color-text-secondary, #888);
+  animation: chat-typing 1.2s ease-in-out infinite;
+}
+
+.chat__typing span:nth-child(2) { animation-delay: 0.15s; }
+.chat__typing span:nth-child(3) { animation-delay: 0.3s; }
+
+@keyframes chat-typing {
+  0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
+  30% { opacity: 1; transform: translateY(-0.25rem); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chat__typing span { animation: none; opacity: 0.6; }
+}

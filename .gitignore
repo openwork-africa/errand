@@ -1,0 +1,21 @@
+/target
+**/node_modules
+**/dist
+platform/mac/.build
+
+# secrets — never commit
+.env
+.env.*
+!.env.example
+
+# workspace runtime state (agents/, history/, tx dirs)
+test/
+**/agents/
+**/history/
+
+# OS / editor noise
+.DS_Store
+**/.DS_Store
+
+# licensed font binaries — drop your own copy in (see README)
+platform/landing/fonts/
