@@ -63,8 +63,8 @@ pub fn port() -> u16 {
 }
 
 pub fn llm() -> Llm {
-    let openai = env_var("ERRAND_API").as_deref() == Some("openai")
-        || env_var("OPENAI_API_KEY").is_some();
+    let openai =
+        env_var("ERRAND_API").as_deref() == Some("openai") || env_var("OPENAI_API_KEY").is_some();
     Llm {
         api: if openai { Api::OpenAi } else { Api::Converse },
         region: env::var("ERRAND_REGION")
@@ -99,33 +99,46 @@ it there.\n\
 When the question is answered or the errand done, reply in plain text — \
 brief, warm, no tool call.";
 
+pub(crate) const KEY_NAMES: [&str; 3] = [
+    "ERRAND_API_KEY",
+    "OPENAI_API_KEY",
+    "AWS_BEARER_TOKEN_BEDROCK",
+];
+
 /// The API key: ERRAND_API_KEY, then the provider's conventional name
 /// (OPENAI_API_KEY / AWS_BEARER_TOKEN_BEDROCK), else an env file —
 /// ERRAND_ENV_FILE points at one, else a `.env` file in the directory the
 /// binary is launched from.
 pub fn api_key() -> String {
-    const KEYS: [&str; 3] = ["ERRAND_API_KEY", "OPENAI_API_KEY", "AWS_BEARER_TOKEN_BEDROCK"];
-    for key in KEYS {
+    read_api_key().unwrap_or_else(|e| panic!("{e}"))
+}
+
+pub(crate) fn read_api_key() -> Result<String, String> {
+    for key in KEY_NAMES {
         if let Some(token) = env_var(key) {
-            return token;
+            return Ok(token);
         }
     }
     let path = env_var("ERRAND_ENV_FILE")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from(".env"));
-    let content = fs::read_to_string(&path).unwrap_or_else(|e| {
-        panic!(
+    let content = fs::read_to_string(&path).map_err(|e| {
+        format!(
             "cannot read {}: {e} — set ERRAND_API_KEY or point ERRAND_ENV_FILE at a file containing it",
             path.display()
         )
-    });
+    })?;
     for line in content.lines() {
         let line = line.trim();
-        for key in KEYS {
+        for key in KEY_NAMES {
             if let Some(value) = line.strip_prefix(key).and_then(|v| v.strip_prefix('=')) {
-                return value.trim().trim_matches('"').trim_matches('\'').to_string();
+                return Ok(value
+                    .trim()
+                    .trim_matches('"')
+                    .trim_matches('\'')
+                    .to_string());
             }
         }
     }
-    panic!("no API key found in {}", path.display());
+    Err(format!("no API key found in {}", path.display()))
 }

@@ -4,6 +4,21 @@ An agent that learns, remembers and runs errands. One `errand` tool that runs re
 
 ## Setup
 
+For a prebuilt CLI, choose the [v0.1.0 release](https://github.com/openwork-africa/errand/releases/tag/v0.1.0) archive for Linux x86_64 (glibc 2.35+) or Apple Silicon. Verify it before installing.
+
+```sh
+set -e
+archive=errand-linux-x86_64.tar.gz  # Apple Silicon uses errand-macos-arm64.tar.gz
+base=https://github.com/openwork-africa/errand/releases/download/v0.1.0
+curl -fsSLO "$base/$archive"
+curl -fsSLO "$base/$archive.sha256"
+shasum -a 256 -c "$archive.sha256"
+mkdir -p "$HOME/.local/bin"
+tar -xzf "$archive" -C "$HOME/.local/bin" errand
+```
+
+### Build from source
+
 **Requirements** — Rust, and an API key for your model provider.
 
 ```sh
@@ -41,6 +56,22 @@ curl -X POST localhost:7700/chat \
 ```
 
 `to` names the person the conversation belongs to — `alice` gets `workspace/agents/alice/`. Omit it for the shared default conversation.
+
+### One exchange with caller-managed history
+
+Set your provider environment as above. Supply the entire conversation, including the final user request, as one JSON object on stdin (8 MiB maximum).
+
+```sh
+errand --messages-stdin --model "$ERRAND_MODEL" <<'JSON'
+{"system":"Keep it brief.","messages":[{"role":"user","content":[{"text":"What is a leap year?"}]}]}
+JSON
+```
+
+`system` is optional and stays separate. Each `user` or `assistant` message needs one or more non-empty text blocks. Success prints one JSON line such as `{"reply":"A year with an extra day.","usage":{"input":21,"output":7}}`. Token counts sum all model calls and default to zero when unavailable. Failures exit nonzero with a brief diagnostic on stderr. Errand writes no transcript in this mode.
+
+Shell access defaults to off. Only a trusted caller should set `"allowShell":true` at the top level. This grants unrestricted `bash` access, including readable files. The child shell does not inherit provider key variables. Keep credentials outside its workspace.
+
+Run `cargo test --locked` to verify the CLI against local mock providers without a real API key.
 
 ### Apps
 

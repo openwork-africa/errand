@@ -6,35 +6,53 @@ on:
     tags: ["v*"]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
-  linux:
-    runs-on: ubuntu-latest
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-22.04  # glibc 2.35 baseline
+            asset: errand-linux-x86_64
+            arch: x86_64
+          - os: macos-15
+            asset: errand-macos-arm64
+            arch: arm64
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
-
-      - name: build
-        run: cargo build --release --locked
-
+      - run: cargo test --locked
+      - run: cargo build --release --locked
       - name: package
         run: |
-          mkdir dist
-          cp target/release/errand target/release/errand-server dist/
-          tar -czf errand-linux-x86_64.tar.gz -C dist .
-          sha256sum errand-linux-x86_64.tar.gz > errand-linux-x86_64.tar.gz.sha256
+          test "$(uname -m)" = "${{ matrix.arch }}"
+          archive=${{ matrix.asset }}.tar.gz
+          tar -czf "$archive" -C target/release errand errand-server
+          shasum -a 256 "$archive" > "$archive.sha256"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: errand-linux-x86_64
-          path: |
-            errand-linux-x86_64.tar.gz
-            errand-linux-x86_64.tar.gz.sha256
+          name: ${{ matrix.asset }}
+          path: ${{ matrix.asset }}.tar.gz*
 
-      - name: release
-        if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
         with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          fail_on_unmatched_files: true
           files: |
-            errand-linux-x86_64.tar.gz
-            errand-linux-x86_64.tar.gz.sha256
+            dist/*.tar.gz
+            dist/*.tar.gz.sha256
