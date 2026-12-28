@@ -12,18 +12,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: x86_64-unknown-linux-musl
       - uses: Swatinem/rust-cache@v2
 
       - name: build
-        run: cargo build --release --locked --target x86_64-unknown-linux-musl
+        run: cargo build --release --locked
 
       - name: package
         run: |
           mkdir dist
-          cp target/x86_64-unknown-linux-musl/release/errand \
-             target/x86_64-unknown-linux-musl/release/errand-server dist/
+          cp target/release/errand target/release/errand-server dist/
           tar -czf errand-linux-x86_64.tar.gz -C dist .
           sha256sum errand-linux-x86_64.tar.gz > errand-linux-x86_64.tar.gz.sha256
 
