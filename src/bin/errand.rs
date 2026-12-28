@@ -3,10 +3,29 @@ use errand::{agent, config, managed};
 use std::env;
 
 fn main() {
+    let args: Vec<String> = env::args().skip(1).collect();
+    // Metadata queries must never fall through to the default shell task.
+    if args
+        .iter()
+        .any(|arg| matches!(arg.as_str(), "--version" | "-V"))
+    {
+        println!("errand {}", env!("CARGO_PKG_VERSION"));
+        return;
+    }
+    if args
+        .iter()
+        .any(|arg| matches!(arg.as_str(), "--help" | "-h"))
+    {
+        println!(
+            "Usage: errand [--model ID] [--region REGION] [--max-tokens N] [PROMPT | --messages-stdin]"
+        );
+        println!("       errand --version | -V");
+        println!("Positional prompts allow shell access. Stdin JSON requires explicit allowShell.");
+        return;
+    }
     let mut llm = config::llm();
     let mut prompt = config::DEFAULT_PROMPT.to_string();
 
-    let args: Vec<String> = env::args().skip(1).collect();
     let stdin_mode = args.iter().any(|arg| arg == "--messages-stdin");
     let mut i = 0;
     while i < args.len() {

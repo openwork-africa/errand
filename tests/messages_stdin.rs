@@ -3,6 +3,7 @@ use std::fs;
 use std::io::Write;
 use std::path::PathBuf;
 use std::process::{Command, Output, Stdio};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 use tiny_http::{Response, Server};
 
@@ -13,9 +14,11 @@ struct Fixture {
 
 impl Fixture {
     fn new() -> Self {
+        static NEXT_ID: AtomicUsize = AtomicUsize::new(0);
         let dir = std::env::temp_dir().join(format!(
-            "errand-{}-{}",
+            "errand-{}-{}-{}",
             std::process::id(),
+            NEXT_ID.fetch_add(1, Ordering::Relaxed),
             errand::transcript::stamp()
         ));
         fs::create_dir(&dir).unwrap();
@@ -87,6 +90,14 @@ fn input() -> Value {
     json!({"messages":[{"role":"user","content":[{"text":"hello"}]}]})
 }
 
+fn conversation() -> Value {
+    json!({"messages":[
+        {"role":"user","content":[{"text":"first"}]},
+        {"role":"assistant","content":[{"text":"answer"},{"text":"follow-up"}]},
+        {"role":"user","content":[{"text":"observer\nnotes"},{"text":"current request"}]}
+    ]})
+}
+
 fn reply() -> Value {
     json!({
         "choices":[{"finish_reason":"stop","message":{"role":"assistant","content":"one\ntwo"}}],
@@ -118,17 +129,29 @@ fn result(out: Output) -> Value {
 }
 
 #[test]
+fn version_and_help_exit_without_credentials_or_tasks() {
+    for flag in ["--version", "-V", "--help", "-h"] {
+        let mut f = Fixture::new();
+        f.cli.arg(flag).env_remove("ERRAND_API_KEY");
+        let out = f.cli.output().unwrap();
+        assert!(out.status.success(), "{flag}: {out:?}");
+        assert!(out.stderr.is_empty());
+        let text = String::from_utf8(out.stdout).unwrap();
+        if flag == "--version" || flag == "-V" {
+            assert_eq!(text, concat!("errand ", env!("CARGO_PKG_VERSION"), "\n"));
+        } else {
+            assert!(text.starts_with("Usage: errand "));
+        }
+        f.assert_empty();
+    }
+}
+
+#[test]
 fn sends_complete_context_without_shell_or_transcript() {
     let mut f = Fixture::new();
     f.cli.args(["--messages-stdin", "--model", "override"]);
-    let input = json!({
-        "system":"private instructions",
-        "messages":[
-            {"role":"user","content":[{"text":"first"}]},
-            {"role":"assistant","content":[{"text":"second"}]},
-            {"role":"user","content":[{"text":"third"},{"text":"fourth"}]}
-        ]
-    });
+    let mut input = conversation();
+    input["system"] = json!("private instructions");
     let (out, calls) = f.run(&input.to_string(), vec![(200, reply())]);
     assert_eq!(calls[0]["model"], "override");
     assert_eq!(
@@ -136,8 +159,8 @@ fn sends_complete_context_without_shell_or_transcript() {
         json!([
             {"role":"system","content":"private instructions"},
             {"role":"user","content":"first"},
-            {"role":"assistant","content":"second"},
-            {"role":"user","content":"third\nfourth"}
+            {"role":"assistant","content":"answer\nfollow-up"},
+            {"role":"user","content":"observer\nnotes\ncurrent request"}
         ])
     );
     assert!(calls[0].get("tools").is_none());
@@ -225,10 +248,11 @@ fn bedrock_keeps_reasoning_private_and_defaults_usage_to_zero() {
         ]}},
         "stopReason":"end_turn"
     });
-    let (out, calls) = f.run(&input().to_string(), vec![(200, response)]);
+    let input = conversation();
+    let (out, calls) = f.run(&input.to_string(), vec![(200, response)]);
     assert!(calls[0].get("toolConfig").is_none());
     assert!(calls[0].get("system").is_none());
-    assert_eq!(calls[0]["messages"], input()["messages"]);
+    assert_eq!(calls[0]["messages"], input["messages"]);
     assert_eq!(
         result(out),
         json!({"reply":"ok","usage":{"input":0,"output":0}})

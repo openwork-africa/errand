@@ -4,17 +4,18 @@ An agent that learns, remembers and runs errands. One `errand` tool that runs re
 
 ## Setup
 
-For a prebuilt CLI, choose the [v0.1.0 release](https://github.com/openwork-africa/errand/releases/tag/v0.1.0) archive for Linux x86_64 (glibc 2.35+) or Apple Silicon. Verify it before installing.
+For a prebuilt CLI, choose the [v0.1.1 release](https://github.com/openwork-africa/errand/releases/tag/v0.1.1) archive for Linux x86_64 (glibc 2.35+) or Apple Silicon. Verify it before installing.
 
 ```sh
 set -e
 archive=errand-linux-x86_64.tar.gz  # Apple Silicon uses errand-macos-arm64.tar.gz
-base=https://github.com/openwork-africa/errand/releases/download/v0.1.0
+base=https://github.com/openwork-africa/errand/releases/download/v0.1.1
 curl -fsSLO "$base/$archive"
 curl -fsSLO "$base/$archive.sha256"
 shasum -a 256 -c "$archive.sha256"
 mkdir -p "$HOME/.local/bin"
 tar -xzf "$archive" -C "$HOME/.local/bin" errand
+"$HOME/.local/bin/errand" --version
 ```
 
 ### Build from source
