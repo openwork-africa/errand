@@ -221,7 +221,8 @@ fn v1_completions(request: &mut Request, token: &str, llm: &Llm) -> Reply {
     };
     let conv = Converse::new(
         token.to_string(),
-        llm.region.clone(),
+        llm.api.clone(),
+        llm.base_url(),
         req["model"].as_str().unwrap_or(&llm.model).to_string(),
         req["max_tokens"]
             .as_u64()
@@ -336,7 +337,7 @@ fn handle(request: &mut Request, converse: &Converse, shared: &Mutex<Value>, tok
 }
 
 fn main() {
-    let token = config::load_bearer_token();
+    let token = config::api_key();
     let mut port = config::port();
     let mut llm = config::llm();
     let mut dir: Option<String> = None;
@@ -376,7 +377,8 @@ fn main() {
 
     let converse = Converse::new(
         token.clone(),
-        llm.region.clone(),
+        llm.api.clone(),
+        llm.base_url(),
         llm.model.clone(),
         llm.max_tokens,
     );

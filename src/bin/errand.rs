@@ -3,7 +3,7 @@ use errand::{agent, config};
 use std::env;
 
 fn main() {
-    let token = config::load_bearer_token();
+    let token = config::api_key();
 
     let mut llm = config::llm();
     let mut prompt = config::DEFAULT_PROMPT.to_string();
@@ -30,7 +30,7 @@ fn main() {
         i += 1;
     }
 
-    let converse = Converse::new(token, llm.region, llm.model, llm.max_tokens);
+    let converse = Converse::new(token, llm.api.clone(), llm.base_url(), llm.model, llm.max_tokens);
     if let Err(e) = agent::run(&converse, &prompt) {
         eprintln!("{e}");
         std::process::exit(1);

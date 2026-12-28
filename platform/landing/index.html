@@ -377,7 +377,9 @@ DELETE /chat            # clear — ?to= removes agents/<handle>/
 POST   /reset           # same as DELETE /chat`,
       };
 
-      const RUN = `errand-server --dir ~/your/project
+      const RUN = `cp .env.example .env   # your model API key
+cargo build --release
+errand-server --dir ~/your/project
 
 cd platform/web && npm run dev   # web chat on :5173
 cd platform/mac && swift run     # mac chat window`;
@@ -505,7 +507,7 @@ cd platform/mac && swift run     # mac chat window`;
               <${Code} lang="sh">${RUN}</${Code}>
             </section>
 
-            <footer>experiments/agent — Rust, Bedrock Converse, Astryx</footer>
+            <footer>experiments/agent — Rust, any model API, Astryx</footer>
           </main>
 
           ${sel === 'chat' ? h`<aside class="panel">
@@ -584,8 +586,8 @@ cd platform/mac && swift run     # mac chat window`;
               doc="The only guards: a fuse on the loop, a tail cap on errand output." />
 
             <${Spec}
-              sig="ERRAND_MODEL · ERRAND_REGION · ERRAND_MAX_TOKENS"
-              doc="Model selection — env over defaults, --model · --region · --max-tokens over env. The wire is one POST to bedrock-runtime …/converse, AWS_BEARER_TOKEN_BEDROCK auth." />
+              sig="ERRAND_API · ERRAND_BASE_URL · ERRAND_MODEL"
+              doc="The provider — any model API behind a bearer key: Bedrock Converse by default, ERRAND_API=openai for any OpenAI-compatible endpoint. Env over defaults, flags over env." />
           </aside>` : sel === 'watcher' ? h`<aside class="panel">
             <div class="grp">watcher</div>
 

@@ -17,13 +17,14 @@ pub struct Turn {
 pub struct Converse {
     agent: ureq::Agent,
     token: String,
-    region: String,
+    api: config::Api,
+    base_url: String,
     model: String,
     infer: Value,
 }
 
 impl Converse {
-    pub fn new(token: String, region: String, model: String, max_tokens: u32) -> Self {
+    pub fn new(token: String, api: config::Api, base_url: String, model: String, max_tokens: u32) -> Self {
         let agent = ureq::Agent::config_builder()
             .http_status_as_error(false)
             .build()
@@ -31,7 +32,8 @@ impl Converse {
         Self {
             agent,
             token,
-            region,
+            api,
+            base_url: base_url.trim_end_matches('/').to_string(),
             model,
             infer: json!({ "maxTokens": max_tokens }),
         }
@@ -142,20 +144,30 @@ impl Converse {
         results
     }
 
-    /// One POST to the Converse endpoint.
-    fn send(&self, mut body: Value) -> Result<Value, String> {
-        body["inferenceConfig"] = self.infer.clone();
-        let url = format!(
-            "https://bedrock-runtime.{}.amazonaws.com/model/{}/converse",
-            self.region, self.model
-        );
+    /// One POST in the provider's wire format; the response always comes back
+    /// Converse-shaped, so the loop above is provider-agnostic.
+    fn send(&self, body: Value) -> Result<Value, String> {
+        let (url, req) = match self.api {
+            config::Api::Converse => {
+                let mut body = body;
+                body["inferenceConfig"] = self.infer.clone();
+                (
+                    format!("{}/model/{}/converse", self.base_url, self.model),
+                    body,
+                )
+            }
+            config::Api::OpenAi => (
+                format!("{}/chat/completions", self.base_url),
+                to_openai(&body, &self.model, &self.infer),
+            ),
+        };
         let t = Instant::now();
         let mut res = self
             .agent
             .post(&url)
             .header("Authorization", &format!("Bearer {}", self.token))
             .header("Content-Type", "application/json")
-            .send_json(&body)
+            .send_json(&req)
             .map_err(|e| format!("request failed: {e}"))?;
         let status = res.status();
         eprintln!("{}ms converse → {status}", t.elapsed().as_millis());
@@ -166,8 +178,118 @@ impl Converse {
         if !status.is_success() {
             return Err(format!("HTTP {status}: {json}"));
         }
-        Ok(json)
+        Ok(match self.api {
+            config::Api::Converse => json,
+            config::Api::OpenAi => from_openai(json),
+        })
     }
+}
+
+/// Converse-shaped request → OpenAI chat-completions request.
+fn to_openai(body: &Value, model: &str, infer: &Value) -> Value {
+    let mut messages = Vec::new();
+    if let Some(text) = body["system"]
+        .as_array()
+        .and_then(|s| s.first())
+        .and_then(|b| b["text"].as_str())
+    {
+        messages.push(json!({ "role": "system", "content": text }));
+    }
+    for m in body["messages"].as_array().map_or(&[][..], |a| a) {
+        let mut texts = Vec::new();
+        let mut tool_calls = Vec::new();
+        for b in blocks(m) {
+            if let Some(t) = b["text"].as_str() {
+                texts.push(t.to_string());
+            }
+            if let Some(tr) = b.get("toolResult") {
+                messages.push(json!({
+                    "role": "tool",
+                    "tool_call_id": tr["toolUseId"],
+                    "content": tr["content"][0]["json"].to_string(),
+                }));
+            }
+            if let Some(tu) = b.get("toolUse") {
+                tool_calls.push(json!({
+                    "id": tu["toolUseId"],
+                    "type": "function",
+                    "function": { "name": tu["name"], "arguments": tu["input"].to_string() },
+                }));
+            }
+        }
+        if m["role"] == "user" && !texts.is_empty() {
+            messages.push(json!({ "role": "user", "content": texts.join("\n") }));
+        }
+        if m["role"] == "assistant" {
+            let mut msg = json!({ "role": "assistant", "content": texts.join("\n") });
+            if !tool_calls.is_empty() {
+                msg["tool_calls"] = json!(tool_calls);
+            }
+            messages.push(msg);
+        }
+    }
+
+    // the errand tool, OpenAI-shaped — reuse the canonical spec
+    let tools: Vec<Value> = body["toolConfig"]["tools"]
+        .as_array()
+        .map_or(&[][..], |a| a)
+        .iter()
+        .map(|t| {
+            let s = &t["toolSpec"];
+            json!({
+                "type": "function",
+                "function": {
+                    "name": s["name"],
+                    "description": s["description"],
+                    "parameters": s["inputSchema"]["json"],
+                }
+            })
+        })
+        .collect();
+
+    let mut req = json!({ "model": model, "messages": messages, "tools": tools });
+    for (k, v) in infer.as_object().into_iter().flatten() {
+        let key = match k.as_str() {
+            "maxTokens" => "max_tokens",
+            "topP" => "top_p",
+            "stopSequences" => "stop",
+            other => other,
+        };
+        req[key] = v.clone();
+    }
+    req
+}
+
+/// OpenAI chat-completion response → Converse-shaped response.
+fn from_openai(resp: Value) -> Value {
+    let choice = &resp["choices"][0];
+    let msg = &choice["message"];
+    let mut content = Vec::new();
+    if let Some(text) = msg["content"].as_str().filter(|t| !t.is_empty()) {
+        content.push(json!({ "text": text }));
+    }
+    for tc in msg["tool_calls"].as_array().map_or(&[][..], |a| a) {
+        let args = tc["function"]["arguments"]
+            .as_str()
+            .and_then(|s| serde_json::from_str(s).ok())
+            .unwrap_or(json!({}));
+        content.push(json!({
+            "toolUse": {
+                "toolUseId": tc["id"],
+                "name": tc["function"]["name"],
+                "input": args,
+            }
+        }));
+    }
+    json!({
+        "output": { "message": { "role": "assistant", "content": content } },
+        "stopReason": if choice["finish_reason"] == "tool_calls" { "tool_use" } else { "end_turn" },
+        "usage": {
+            "inputTokens": resp["usage"]["prompt_tokens"],
+            "outputTokens": resp["usage"]["completion_tokens"],
+            "totalTokens": resp["usage"]["total_tokens"],
+        },
+    })
 }
 
 /// A message's content blocks — a slice, not a copy.

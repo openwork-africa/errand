@@ -1,19 +1,26 @@
 # errand
 
-An agent that learns, remembers and runs errands. Rust + Amazon Bedrock Converse, one `errand` tool that runs real shell commands, conversations persisted as files. Two binaries: `errand` (CLI) and `errand-server` (HTTP).
+An agent that learns, remembers and runs errands. One `errand` tool that runs real shell commands, conversations persisted as files — and any model API behind a bearer key: Amazon Bedrock Converse by default, any OpenAI-compatible endpoint with `ERRAND_API=openai`. Two binaries: `errand` (CLI) and `errand-server` (HTTP).
 
 ## Setup
 
-**Requirements** — Rust, and an Amazon Bedrock API key (bearer token).
+**Requirements** — Rust, and an API key for your model provider.
 
 ```sh
 cp .env.example .env          # then put your key in .env
-# AWS_BEARER_TOKEN_BEDROCK=...
+# ERRAND_API_KEY=...          # OPENAI_API_KEY / AWS_BEARER_TOKEN_BEDROCK also read
 
 cargo build --release
 ```
 
-The token can also come from the environment (`export AWS_BEARER_TOKEN_BEDROCK=…`) or a file you point to with `ERRAND_ENV_FILE`.
+The key can also come from the environment (`export ERRAND_API_KEY=…`) or a file you point to with `ERRAND_ENV_FILE`.
+
+```sh
+# OpenAI or any compatible factory instead of Bedrock
+export ERRAND_API=openai
+export ERRAND_BASE_URL=https://api.openai.com/v1   # or your factory's URL
+export ERRAND_MODEL=gpt-5.2
+```
 
 ## Run it
 
@@ -47,7 +54,7 @@ python3 -m http.server 7780 -d platform/landing   # the anatomy page
 
 - **Learn — the watcher** scans `agents/*/*/inbox/` every 250 ms. A filed message is something new it noticed: it queues it, a dispatcher routes each file to its transaction's own worker, and the worker runs the errand. Any process can drop a `.json` file into an inbox — no HTTP needed. Transactions run in parallel; files inside one transaction stay in order.
 - **Remember — `messages[]`** each transaction's Converse history lives at `agents/<handle>/tx_…/messages.json`, so conversations survive restarts and follow-ups continue where they left off.
-- **Run — converse** one POST per turn to Amazon Bedrock Converse; if the model calls `errand`, the command runs in the workspace and the result goes back as the next message, until the model replies with plain text.
+- **Run — converse** one POST per turn to the model API; if the model calls `errand`, the command runs in the workspace and the result goes back as the next message, until the model replies with plain text. The wire format is Converse or OpenAI chat-completions — history on disk stays Converse-shaped either way.
 
 ### The workspace
 
@@ -83,10 +90,12 @@ All responses carry `Access-Control-Allow-Origin: *`. The server binds `127.0.0.
 
 | variable | default | controls |
 |---|---|---|
-| `AWS_BEARER_TOKEN_BEDROCK` | — | Bedrock bearer token (required) |
-| `ERRAND_ENV_FILE` | `./.env` | env file to read the token from |
-| `ERRAND_MODEL` | `us.amazon.ergo-1.0` | Converse model id (`--model` flag too) |
-| `ERRAND_REGION` | `us-east-1` | endpoint region (`AWS_REGION` read too) |
+| `ERRAND_API_KEY` | — | model API key, bearer token (required) — `OPENAI_API_KEY` / `AWS_BEARER_TOKEN_BEDROCK` are read too |
+| `ERRAND_API` | `bedrock` | wire format: `bedrock` (Converse) or `openai` (chat-completions) |
+| `ERRAND_BASE_URL` | provider's | API base URL — `bedrock-runtime.<region>` or `https://api.openai.com/v1` |
+| `ERRAND_ENV_FILE` | `./.env` | env file to read the key from |
+| `ERRAND_MODEL` | `us.amazon.ergo-1.0` | model id (`--model` flag too) |
+| `ERRAND_REGION` | `us-east-1` | Bedrock region (`AWS_REGION` read too) |
 | `ERRAND_MAX_TOKENS` | `8192` | `inferenceConfig.maxTokens` |
 | `ERRAND_MAX_TURNS` | `25` | fuse on the run loop |
 | `ERRAND_MAX_OUTPUT_CHARS` | `30000` | tail cap on errand output fed back |
